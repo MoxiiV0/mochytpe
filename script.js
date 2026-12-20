@@ -27,6 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentSoundType = 'clicky';
   let audioContext = null;
   let isMuted = false;
+  let volume = 70;
 
   // Inicializar contexto de audio
   function initAudioContext() {
@@ -58,10 +59,13 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Calcular frecuencia basándose en la tecla
     // Distribuir tonos por el rango de teclas
-    const keyValue = keyChar.toLowerCodePoint(0); // código ASCII
+    const keyValue = keyChar.charCodeAt(0); // código ASCII
     // Mapeo simple: agudos para teclas de izquierda, graves para derecha
     const frequencyOffset = (keyValue - 97) * 2; // 97 = 'a'
     const frequency = Math.max(100, baseFrequency + frequencyOffset);
+    
+    // Calcular volumen con el slider
+    const adjustedVolume = volume / 100 * volume; // Ajustar volumen
     
     // Crear oscilador principal
     const oscillator = ctx.createOscillator();
@@ -70,8 +74,8 @@ document.addEventListener('DOMContentLoaded', () => {
     oscillator.type = type;
     oscillator.frequency.value = frequency;
     
-    mainGain.gain.value = volume;
-    mainGain.gain.setValueAtTime(volume, ctx.currentTime);
+    mainGain.gain.value = adjustedVolume;
+    mainGain.gain.setValueAtTime(adjustedVolume, ctx.currentTime);
     
     // Desvanecimiento tipo "golpe de martillo" - rápido al inicio, luego suave
     mainGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
@@ -83,8 +87,8 @@ document.addEventListener('DOMContentLoaded', () => {
     clickOscillator.type = 'square';
     clickOscillator.frequency.value = 1200 + Math.random() * 200;
     
-    clickGain.gain.value = volume * clickRatio;
-    clickGain.gain.setValueAtTime(volume * clickRatio, ctx.currentTime);
+    clickGain.gain.value = adjustedVolume * clickRatio;
+    clickGain.gain.setValueAtTime(adjustedVolume * clickRatio, ctx.currentTime);
     clickGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.03);
     
     // Conectar todo
@@ -103,39 +107,23 @@ document.addEventListener('DOMContentLoaded', () => {
     clickOscillator.stop(ctx.currentTime + 0.03);
   }
 
-  // Mapeo de caracteres a frecuencias para sensación mecánica
-  const keyFrequencyMap = {
-    // Letras con frecuencias características de teclado mecánico
-    'a': 261, 'b': 247, 'c': 277, 'd': 293, 'e': 329, 'f': 349,
-    'g': 392, 'h': 415, 'i': 440, 'j': 466, 'k': 493, 'l': 523,
-    'm': 293, 'n': 329, 'o': 392, 'p': 440, 'q': 261, 'r': 329,
-    's': 349, 't': 392, 'u': 440, 'v': 392, 'w': 369, 'x': 415,
-    'y': 440, 'z': 277,
-    
-    // Mayúsculas y números tienen tono ligeramente diferente
-    'A': 277, '1': 329, '2': 349, '3': 392, '4': 440, '5': 494,
-    '6': 523, '7': 587, '8': 659, '9': 698, '0': 784,
-    
-    // Símbolos
-    '.': 196, ',': 247, '!': 523, '?': 392, ':': 261, ';': 329,
-    '-': 293, '_': 247, '+': 523, '=': 392, '@': 330, '#': 440,
-    '$': 329, '%': 392, '^': 440, '&': 349, '*': 392, '(': 261,
-    ')': 329, '[': 277, ']': 369, '{': 293, '}': 329, '|': 261,
-    '\\': 369, '<': 247, '>': 329, '/': 277, ' ': 0, 'Enter': 0, 'Backspace': 0
-  };
-
   // ===== INTERFAZ Y EVENTOS =====
 
   // Elementos DOM
   const docContent = document.getElementById('docContent');
   const textInput = document.querySelector('.text-input');
   const settingsBar = document.getElementById('settingsBar');
+  const settingsPanel = document.getElementById('settingsPanel');
   const darkModeBtn = document.getElementById('darkModeBtn');
   const settingsBtn = document.getElementById('settingsBtn');
   const wordDoc = document.querySelector('.word-doc');
   const soundToggle = document.getElementById('soundToggle');
   const statusText = document.getElementById('statusText');
   const bottomControls = document.getElementById('bottomControls');
+  const volumeSlider = document.getElementById('volumeSlider');
+  const volumeValue = document.getElementById('volumeValue');
+  const soundEnabled = document.getElementById('soundEnabled');
+  const docDate = document.getElementById('docDate');
 
   // Estado del modo oscuro
   let isDarkMode = false;
@@ -146,6 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.classList.toggle('dark-mode', isDarkMode);
     wordDoc.classList.toggle('dark-mode', isDarkMode);
     settingsBar.classList.toggle('dark-mode', isDarkMode);
+    settingsPanel.classList.toggle('dark-mode', isDarkMode);
     soundToggle.classList.toggle('dark-mode', isDarkMode);
     
     // Cambiar icono
@@ -175,15 +164,24 @@ document.addEventListener('DOMContentLoaded', () => {
     event.target?.classList.add('active');
   }
 
+  // Cambiar volumen
+  function changeVolume(value) {
+    volume = value;
+    volumeValue.textContent = `${value}%`;
+  }
+
+  // Mostrar/ocultar panel de configuración
+  function toggleSettingsPanel() {
+    settingsPanel.style.display = settingsPanel.style.display === 'none' ? 'block' : 'none';
+  }
+
   // Event listeners
   
   // Botón modo oscuro
   darkModeBtn.addEventListener('click', toggleDarkMode);
   
-  // Botón configurar (mostrar/ocultar barra)
-  settingsBtn.addEventListener('click', () => {
-    settingsBar.classList.toggle('expanded');
-  });
+  // Botón configurar (mostrar/ocultar panel)
+  settingsBtn.addEventListener('click', toggleSettingsPanel);
   
   // Alternar sonido
   soundToggle.addEventListener('click', toggleSoundMode);
@@ -193,11 +191,11 @@ document.addEventListener('DOMContentLoaded', () => {
     initAudioContext();
   }, { once: true });
 
-  // Capturar teclas en el textarea
-  textInput.addEventListener('keydown', (event) => {
-    // Evitar que las teclas del sistema afecten el textarea
+  // Manejar teclas en el área de contenido
+  docContent.addEventListener('keydown', (event) => {
+    // Evitar que las teclas del sistema afecten el área
     if (event.key === 'Escape') {
-      textInput.blur();
+      docContent.blur();
       return;
     }
     
@@ -208,23 +206,17 @@ document.addEventListener('DOMContentLoaded', () => {
         playMechanicalSound(keyChar);
         
         // Feedback visual sutil
-        textInput.style.borderColor = '#d4a853';
+        docContent.style.borderColor = '#d4a853';
         setTimeout(() => {
-          textInput.style.borderColor = '';
+          docContent.style.borderColor = '';
         }, 50);
       }, 5);
     }
     
     // Sonido Enter
     if (event.key === 'Enter') {
-      event.preventDefault(); // Evitar nuevo párrafo automático
       setTimeout(() => {
         playMechanicalSound('Enter');
-        // Agregar nuevo párrafo
-        const newPara = document.createElement('p');
-        newPara.textContent = '';
-        docContent.insertBefore(newPara, docContent.lastElementChild);
-        textInput.focus();
       }, 10);
     }
     
@@ -232,27 +224,60 @@ document.addEventListener('DOMContentLoaded', () => {
     if (event.key === 'Backspace') {
       setTimeout(() => {
         playMechanicalSound('Backspace');
-        // Borrar carácter
-        const currentText = textInput.value;
-        textInput.value = currentText.slice(0, -1);
       }, 10);
     }
   });
 
-  // Efecto al hacer clic en el textarea
-  textInput.addEventListener('mousedown', () => {
-    textInput.focus();
+  // Efecto al hacer clic en el área de contenido
+  docContent.addEventListener('mousedown', () => {
+    docContent.focus();
   });
 
-  // Enfocar textarea al cargar
+  // Enfocar área al cargar
   setTimeout(() => {
-    textInput.focus();
+    docContent.focus();
   }, 100);
 
   // Actualizar indicador de estado
-  textInput.addEventListener('input', () => {
-    statusText.textContent = textInput.value.length > 0 
-      ? `Escribiendo... ${textInput.value.length} caracteres` 
+  docContent.addEventListener('input', () => {
+    const text = docContent.textContent || '';
+    statusText.textContent = text.length > 0 
+      ? `Escribiendo... ${text.length} caracteres` 
       : 'Listo para escribir';
   });
+
+  // Configurar fecha en el encabezado
+  const today = new Date();
+  const options = { year: 'numeric', month: 'long', day: 'numeric' };
+  docDate.textContent = today.toLocaleDateString('es-ES', options);
+
+  // Configurar botones de tipo de sonido
+  document.querySelectorAll('.sound-type-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const type = e.currentTarget.dataset.type;
+      changeSoundType(type);
+    });
+  });
+
+  // Configurar slider de volumen
+  volumeSlider.addEventListener('input', (e) => {
+    changeVolume(e.target.value);
+  });
+
+  // Configurar toggle de sonido
+  soundEnabled.addEventListener('change', (e) => {
+    isMuted = !e.target.checked;
+    soundToggle.setAttribute('aria-label', isMuted ? 'Encender sonidos' : 'Apagar sonidos');
+    statusText.textContent = isMuted ? 'Sonidos silenciosos' : 'Sonidos activados';
+  });
+
+  // Animación de entrada
+  setTimeout(() => {
+    const textarea = document.querySelector('.text-input');
+    if (textarea) {
+      textarea.style.opacity = '1';
+      textarea.style.transform = 'translateY(0)';
+    }
+  }, 300);
 });

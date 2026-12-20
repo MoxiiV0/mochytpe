@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Writer - Escritura con Sonidos Mecánicos</title>
+  <title>Mochytpe - Escritura con Sonidos Mecánicos</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet">
@@ -27,16 +27,55 @@
       </button>
     </div>
 
-    <!-- Área de escritura tipo Word -->
+    <!-- Panel de configuración -->
+    <div class="settings-panel" id="settingsPanel">
+      <h3>⚙️ Configuración</h3>
+      
+      <div class="setting-group">
+        <label>Tipo de Switch</label>
+        <div class="sound-options">
+          <button class="sound-type-btn active" data-type="clicky">
+            <div class="switch-indicator clicky">Clicky</div>
+            <small>Azules - Sonido claro</small>
+          </button>
+          <button class="sound-type-btn" data-type="tactile">
+            <div class="switch-indicator tactile">Tactile</div>
+            <small>Marrones - Toque medio</small>
+          </button>
+          <button class="sound-type-btn" data-type="linear">
+            <div class="switch-indicator linear">Linear</div>
+            <small>Rojos - Suave</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <label>Volumen</label>
+        <input type="range" min="0" max="100" value="70" id="volumeSlider" class="volume-slider">
+        <span id="volumeValue">70%</span>
+      </div>
+
+      <div class="setting-group">
+        <label>Habilitar sonidos al escribir</label>
+        <div class="toggle-switch">
+          <input type="checkbox" id="soundEnabled" checked>
+          <span class="slider"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Documento tipo Word -->
     <div class="word-doc" id="wordDoc">
       <!-- Encabezado tipo documento -->
       <header class="doc-header">
-        <h1 class="doc-title">Documento nuevo</h1>
+        <h1 class="doc-title">Mochytpe - Nuevo Documento</h1>
+        <span class="doc-date" id="docDate"></span>
       </header>
 
-      <main class="doc-content" id="docContent" spellcheck="true" autocapitalize="sentences">
-        <p>Empieza a escribir aquí...</p>
-      </main>
+      <!-- Contenido editable tipo Word -->
+      <div class="doc-content" id="docContent" contenteditable="true" spellcheck="true" autocorrect="on">
+        <p>Empieza a escribir aquí... Cada letra que presiones producirá un sonido mecánico suave.</p>
+      </div>
     </div>
 
     <!-- Controles inferiores sutiles -->
