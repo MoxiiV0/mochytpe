@@ -1,10 +1,28 @@
 :root {
-  --bg-color: #faf9f6;
-  --bg-secondary: #f5f0e8;
-  --text-color: #333333;
-  --muted-text: #666666;
+  --primary-color: #2d3748;
+  --secondary-color: #4a5568;
   --accent-color: #d4a853;
-  --focus-color: #4a5568;
+  --accent-dark: #c1953f;
+  --text-color: #2d3748;
+  --muted-text: #718096;
+  --paper-bg: #ffffff;
+  --paper-bg-dark: #2d3748;
+  --paper-bg-warm: #f9f7f3;
+  --border-color: #e2e8f0;
+  --border-color-dark: #4a5568;
+}
+
+.dark-mode {
+  --primary-color: #f0f3f4;
+  --secondary-color: #cbd5e0;
+  --accent-color: #e8c266;
+  --accent-dark: #d4a853;
+  --text-color: #2d3748;
+  --muted-text: #718096;
+  --paper-bg: #2d3748;
+  --paper-bg-dark: #1a202c;
+  --paper-bg-warm: #4a5568;
+  --border-color: #4a5568;
 }
 
 * {
@@ -15,111 +33,270 @@
 
 body {
   font-family: 'Inter', sans-serif;
-  background-color: var(--bg-color);
+  background-color: var(--paper-bg);
   color: var(--text-color);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 40px 20px;
-  line-height: 1.6;
+  justify-content: flex-start;
+  padding: 0;
+  overflow-x: hidden;
 }
 
-.container {
+/* Contenedor principal */
+.app-container {
   width: 100%;
-  max-width: 800px;
-  padding: 0 20px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
 }
 
-header {
-  text-align: center;
-  margin-bottom: 40px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid #e0e0e0;
-}
-
-header h1 {
-  font-size: 2rem;
-  font-weight: 500;
-  margin-bottom: 8px;
-  background: linear-gradient(135deg, var(--text-color), #5a554a);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  display: inline-block;
-}
-
-header p {
-  color: var(--muted-text);
-  font-size: 0.95rem;
-}
-
-/* Writing Area */
-.writing-area {
-  width: 100%;
-  margin: 40px 0;
-  background: white;
-  border-radius: 12px;
-  padding: 30px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
-  position: relative;
-  overflow: hidden;
-}
-
-/* Textarea styling */
-#textArea {
-  width: 100%;
-  height: 400px;
-  padding: 20px;
-  font-family: 'DM Sans', monospace;
-  font-size: 1.1rem;
-  border: 2px solid #e8e8e8;
-  border-radius: 8px;
-  background: #fff;
-  color: var(--text-color);
-  resize: vertical;
-  outline: none;
-  transition: border-color 0.2s ease;
-}
-
-#textArea:focus {
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 4px rgba(212, 168, 83, 0.1);
-}
-
-/* Letter sound indicators */
-.letter-sound {
+/* Barra de configuración */
+.settings-bar {
   position: fixed;
   top: 20px;
-  left: 20px;
-  background: white;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  padding: 12px 16px;
-  font-size: 0.85rem;
-  color: var(--text-color);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  right: 20px;
+  display: flex;
+  gap: 12px;
   z-index: 100;
-  white-space: nowrap;
-  animation: fadeIn 0.3s ease;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(8px);
+  border-radius: 20px;
+  min-width: 200px;
 }
 
-.letter-sound span {
-  color: var(--accent-color);
+.settings-bar.dark-mode {
+  background: rgba(45, 55, 72, 0.8);
+}
+
+.settings-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: var(--primary-color);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  padding: 0;
+}
+
+.settings-btn:hover {
+  background: rgba(0, 0, 0, 0.05);
+  transform: scale(1.1);
+}
+
+.settings-btn:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.dark-mode .settings-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/• Dark mode button */
+.moon-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* Documento tipo Word */
+.word-doc {
+  width: 100%;
+  max-width: 860px;
+  margin: 80px 20px 40px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  margin-bottom: 40px;
+}
+
+.dark-mode .word-doc {
+  background: var(--paper-bg-dark);
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+}
+
+.doc-header {
+  background: var(--primary-color);
+  color: white;
+  padding: 24px 32px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.dark-mode .doc-header {
+  background: var(--primary-color);
+}
+
+.doc-title {
+  font-family: 'Source Code Pro', monospace;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+
+/* Área de contenido tipo hoja de papel */
+.doc-content {
+  padding: 40px;
+  min-height: 600px;
+  line-height: 1.8;
+  font-family: 'Source Code Pro', monospace;
+  font-size: 1.1rem;
+  color: var(--text-color);
+  background: var(--paper-bg);
+  position: relative;
+}
+
+/* Efecto de textura de papel sutil */
+.doc-content::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: 
+    linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+  background-size: 50px 50px;
+  pointer-events: none;
+  opacity: 0.3;
+  border-radius: inherit;
+  z-index: 0;
+}
+
+.dark-mode .doc-content::before {
+  background-image: 
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  opacity: 0.1;
+}
+
+/* Estilo para el texto inicial */
+.doc-content p {
+  margin: 0 0 24px 0;
+  color: var(--muted-text);
+  font-size: 1.1rem;
+}
+
+/* Estilo de entrada de texto tipo Word */
+.text-input {
+  width: 100%;
+  height: 500px;
+  padding: 32px;
+  font-family: 'Source Code Pro', monospace;
+  font-size: 1.25rem;
+  line-height: 1.8;
+  color: var(--text-color);
+  background: var(--paper-bg);
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+  resize: vertical;
+  outline: none;
+  transition: all 0.3s ease;
+  margin: 0;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.text-input::placeholder {
+  color: var(--muted-text);
+  font-family: 'Source Code Pro', monospace;
+}
+
+.text-input:focus {
+  border-color: var(--accent-color);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05), 0 0 0 4px rgba(212, 168, 83, 0.1);
+  background: var(--paper-bg);
+}
+
+.dark-mode .text-input {
+  background: var(--paper-bg-dark);
+  border-color: var(--border-color-dark);
+  color: var(--text-color);
+}
+
+.dark-mode .text-input:focus {
+  border-color: var(--accent-color);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 0 4px rgba(212, 168, 83, 0.2);
+}
+
+/* Modo oscuro general */
+.dark-mode body {
+  background-color: var(--paper-bg-dark);
+}
+
+/* Controles inferiores */
+.bottom-controls {
+  width: 100%;
+  max-width: 860px;
+  padding: 0 20px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 40px;
+  color: var(--muted-text);
+  font-size: 0.85rem;
+}
+
+.status-text {
+  color: var(--muted-text);
+}
+
+.mode-btn {
+  padding: 8px 16px;
+  border-radius: 20px;
+  border: none;
+  background: var(--accent-color);
+  color: white;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.8rem;
   font-weight: 500;
-  margin-left: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-5px); }
+.mode-btn:hover {
+  background: var(--accent-dark);
+  transform: translateY(-1px);
+}
+
+.mode-btn:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+/* Animaciones */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Reduced motion */
+.fade-in-up {
+  animation: fadeInUp 0.5s ease forwards;
+}
+
+/* Reducir movimiento */
 @media (prefers-reduced-motion: reduce) {
-  .letter-sound {
+  .settings-btn:hover {
+    transform: none;
+  }
+  
+  .mode-btn:hover {
+    transform: none;
+  }
+  
+  .doc-content::before {
     animation: none;
-    opacity: 0.8;
+    opacity: 0;
   }
 }
