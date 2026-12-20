@@ -1,0 +1,220 @@
+:root {
+  --bg-color: #f5f0e8;
+  --bg-secondary: #e8e4dc;
+  --text-color: #2d2a25;
+  --key-bg: #ffffff;
+  --key-active: #e0e0e0;
+  --border-color: #d0c8c0;
+  --shadow-color: rgba(0, 0, 0, 0.05);
+  --focus-color: #3b82f6;
+  --accent-color: #d97706;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.container {
+  width: 100%;
+  max-width: 900px;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+header h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 2.5rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+  background: linear-gradient(135deg, var(--text-color), #5a554a);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+header p {
+  color: #6b675e;
+  font-size: 1.1rem;
+}
+
+/* Keyboard Area */
+.keyboard-area {
+  width: 100%;
+  max-width: 800px;
+}
+
+.keyboard-container {
+  background: var(--bg-secondary);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 8px 32px var(--shadow-color);
+}
+
+.keyboard-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.keyboard-row {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  justify-content: center;
+}
+
+.keyboard-row.row-1 .key {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  font-size: 0.65rem;
+}
+
+.keyboard-row.row-2 .key {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  font-size: 0.75rem;
+}
+
+.keyboard-row.row-3 .key {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  font-size: 0.7rem;
+}
+
+.keyboard-row.row-4 .key {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  font-size: 0.7rem;
+}
+
+.keyboard-row.row-5 .key {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  font-size: 0.65rem;
+}
+
+.keyboard-row.row-6 .key {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  font-size: 0.65rem;
+}
+
+.key {
+  background: var(--key-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-color);
+  font-family: 'DM Sans', monospace;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.1s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.key:hover {
+  background: var(--key-active);
+  border-color: #a0a0a0;
+}
+
+.key:active {
+  transform: scale(0.95);
+  background: var(--accent-color);
+  color: white;
+}
+
+/* Special keys styling */
+.key.shift {
+  flex: 1 1 auto;
+}
+
+.key.ctrl,
+.key.win,
+.key.fn,
+.key.mayus {
+  background: var(--key-bg);
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+.key.ctrl:active,
+.key.win:active,
+.key.fn:active,
+.key.mayus:active {
+  background: #e5e5e5;
+  color: var(--text-color);
+}
+
+/* Space key is wider */
+.key.espacio {
+  flex: 1 1 400px;
+  width: 400px;
+}
+
+/* Footer */
+footer {
+  margin-top: 30px;
+  text-align: center;
+  color: #6b675e;
+  font-size: 0.9rem;
+}
+
+/* Sounds indicator */
+.sounds-indicator {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  background: white;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 0.8rem;
+  color: var(--text-color);
+  box-shadow: 0 4px 12px var(--shadow-color);
+  z-index: 100;
+}
+
+.sounds-indicator.active {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .key:active {
+    transform: none;
+  }
+  
+  .sounds-indicator {
+    animation: none;
+  }
+}
