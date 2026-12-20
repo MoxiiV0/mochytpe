@@ -1,6 +1,10 @@
 Typewriter MP3 files: Qwertickle, AZ Huang, GPLv3 (see COPYING.txt)
 https://github.com/aitjcize/Qwertickle/tree/master/data
 
+The varied typewriter key samples were extracted from:
+https://freesound.org/s/123344/ (typewriter-olivetti-lettra-22.wav),
+Keith Peter, Creative Commons 0.
+
 WAV excerpts trimmed, converted to mono and normalized from Cherry MX ABS packs:
 Built-in sound packs
 

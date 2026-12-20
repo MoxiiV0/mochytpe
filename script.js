@@ -21,7 +21,8 @@ function preload(profile) {
   if (profile === 'silent') return Promise.resolve();
   const bank = profile === 'soft' ? 'red' : profile;
   if (loading.has(bank)) return loading.get(bank);
-  const files = bank === 'machine' ? ['key','return','space-bar','backspace'].map(k=>k+'.mp3')
+  const files = bank === 'machine'
+    ? [...Array.from({length:32},(_,i)=>`typewriter${i}.wav`),'return.mp3','space-bar.mp3','backspace.mp3']
     : Array.from({length:7},(_,i)=>bank+i+'.wav');
   const decoder = new OfflineAudioContext(1,1,44100);
   const task = Promise.all(files.map(async file => {
@@ -42,6 +43,7 @@ function preload(profile) {
   return task;
 }
 const voices = new Set();
+let lastMachineSample = -1;
 function stopVoice(v) {
   voices.delete(v);
   v.gain.gain.setTargetAtTime(0,ctx.currentTime,.004);
@@ -55,7 +57,11 @@ function strike(key,profile=prefs.profile,preview=false) {
   const bank = samples.get(soft?'red':profile);
   if (!bank) return;
   ready();
-  const index = special<0 ? key.codePointAt(0)%(bank.length-3) : bank.length-3+Math.min(special,2);
+  let index = special<0 ? key.codePointAt(0)%(bank.length-3) : bank.length-3+Math.min(special,2);
+  if (profile==='machine' && special<0 && index===lastMachineSample) {
+    index=(index+1+Math.floor(Math.random()*5))%(bank.length-3);
+  }
+  if (profile==='machine' && special<0) lastMachineSample=index;
   const {buffer,offset,peak} = bank[index];
   const carriage = special===0 && profile==='machine';
   for (const v of voices) {
@@ -63,9 +69,9 @@ function strike(key,profile=prefs.profile,preview=false) {
   }
   const source = ctx.createBufferSource();
   source.buffer = buffer;
-  source.playbackRate.value = (soft ? .84 : 1)*(special<0 ? .97+Math.random()*.06 : 1);
+  source.playbackRate.value = (soft ? .84 : 1)*(special<0 ? .9+Math.random()*.16 : 1);
   const gain = ctx.createGain();
-  gain.gain.value = (soft ? .18 : .48)/Math.max(.1,peak);
+  gain.gain.value = (soft ? .18 : .43)/Math.max(.1,peak);
   if (soft) {
     const filter = ctx.createBiquadFilter();
     filter.frequency.value = 1450;
