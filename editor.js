@@ -2,6 +2,16 @@ const $ = id => document.getElementById(id);
 const page = document.documentElement;
 const text = $('docContent');
 const titleField = $('name');
+// Compatibilidad con navegadores sin ajuste nativo al contenido.
+function fitSheet() {
+  if (CSS.supports('field-sizing','content')) return;
+  const y = window.scrollY;
+  text.style.height='auto';
+  text.style.height=`${text.scrollHeight}px`;
+  window.scrollTo(0,y);
+}
+text.addEventListener('input',fitSheet);
+window.addEventListener('resize',fitSheet);
 function showDate(date) {
   $('docDate').textContent = new Date(date).toLocaleDateString('es-ES', {
     day:'numeric', month:'long', year:'numeric'
@@ -28,12 +38,15 @@ $('theme').onclick = () => {
   const dark = page.classList.toggle('dark');
   $('theme').title = dark ? 'Modo claro' : 'Modo oscuro';
 };
-$('size').oninput = () => text.style.setProperty('--size', `${$('size').value}px`);
+$('size').oninput = () => {
+  text.style.setProperty('--size', `${$('size').value}px`);
+  fitSheet();
+};
 $('spell').onchange = () => text.spellcheck = $('spell').checked;
 $('expand').onclick = () => {
   const on = page.classList.toggle('focus');
   $('expand').title = on ? 'Salir de concentración' : 'Modo concentración';
-  text.focus();
+  text.focus({preventScroll:true});
 };
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && page.classList.contains('focus')) $('expand').click();
@@ -81,13 +94,14 @@ function openDoc(doc) {
   titleField.value=doc.title;
   text.value=doc.body;
   text.setSelectionRange(0,0);
-  text.scrollTop=0;
+  fitSheet();
   showDate(doc.created);
   count();
   status(doc.updated?'Guardado':'',!!doc.updated);
   try {if(doc.updated) localStorage.setItem(last,doc.id);} catch {status('Guardado no disponible');}
   $('library').hidePopover();
-  text.focus();
+  text.focus({preventScroll:true});
+  window.scrollTo(0,0);
 }
 for (const field of [titleField,text]) {
   field.addEventListener('input',()=>{

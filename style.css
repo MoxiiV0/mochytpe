@@ -9,8 +9,9 @@
   --desk:#171412; --line:#4b4034; --accent:#ebc67b; --wash:#443623;
 }
 * {box-sizing:border-box}
+html {scroll-padding-block:80px 48px}
 body {
-  margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column;
+  margin:0; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column;
   font:14px "Segoe UI",system-ui,sans-serif; color:var(--ink);
   background:radial-gradient(ellipse at 50% 15%,var(--cream),transparent 80%),var(--desk);
 }
@@ -20,7 +21,7 @@ body:before,main:before {
 }
 header,footer,button,strong,label,time {display:flex;align-items:center}
 header {
-  background:var(--cream); border-bottom:1px solid var(--line); position:relative;
+  background:var(--cream); border-bottom:1px solid var(--line); position:sticky;top:0;z-index:1;
   padding:0 3vw; flex:0 0 74px; gap:6px;
 }
 strong {font: bold 27px Georgia,serif;letter-spacing:-1px;gap:9px}
@@ -35,7 +36,7 @@ svg {width:20px;height:20px;stroke:currentColor;stroke-linecap:round;stroke-line
 .profile svg:last-child {width:15px}
 .dark #theme svg:first-child,html:not(.dark) #theme svg:last-child,.focus header {display:none}
 main {
-  position:relative; display:flex;flex-direction:column;min-height:0;flex:1;
+  position:relative; display:flex;flex-direction:column;flex:1 0 auto;
   width:min(1060px,86%);margin:clamp(18px,4vh,46px) auto;
   padding:0 clamp(36px,6vw,98px);background:var(--paper);border:1px solid var(--line);
   border-radius:9px;box-shadow:0 3px 6px #60391108,0 14px 40px #6039110d,0 4px 0 -1px var(--paper),0 5px 0 var(--line);
@@ -46,9 +47,11 @@ main {
 time {justify-content:center;gap:16px;font-size:13px;color:var(--muted);margin:9px 0 clamp(25px,5vh,58px);letter-spacing:.4px}
 time:before,time:after {content:"";width:52px;height:1px;background:var(--gold);opacity:.65}
 textarea {
-  flex:1;min-height:0;width:100%;outline:none;resize:none;padding:0 5px;
-  font:var(--size,19px)/1.9 "Courier New",monospace;caret-color:#bc8522;scrollbar-width:thin;
+  flex:1 0 auto;min-height:3lh;width:100%;outline:none;resize:none;padding:0 5px;
+  field-sizing:content;overflow:hidden;scrollbar-width:none;
+  font:var(--size,19px)/1.9 "Courier New",monospace;caret-color:#bc8522;
 }
+textarea::-webkit-scrollbar {display:none}
 textarea::placeholder {color:var(--muted);opacity:.82}
 ::selection {background:var(--wash)}
 footer {border-top:1px solid var(--line);color:var(--muted);font-size:13px;gap:20px;min-height:62px}
