@@ -1,0 +1,140 @@
+const $ = id => document.getElementById(id);
+const page = document.documentElement;
+const text = $('docContent');
+const titleField = $('name');
+function showDate(date) {
+  $('docDate').textContent = new Date(date).toLocaleDateString('es-ES', {
+    day:'numeric', month:'long', year:'numeric'
+  });
+}
+showDate(Date.now());
+function count() {
+  const words = text.value.match(/\S+/gu)?.length || 0;
+  const chars = Array.from(text.value).length;
+  $('counts').textContent = `${words} palabra${words===1?'':'s'} · ${chars} ${chars===1?'carácter':'caracteres'}`;
+}
+let frame;
+text.addEventListener('input', () => {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(count);
+});
+titleField.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.isComposing) text.focus();
+});
+document.querySelectorAll('button[title]').forEach(button => {
+  button.setAttribute('aria-label',button.title);
+});
+$('theme').onclick = () => {
+  const dark = page.classList.toggle('dark');
+  $('theme').title = dark ? 'Modo claro' : 'Modo oscuro';
+};
+$('size').oninput = () => text.style.setProperty('--size', `${$('size').value}px`);
+$('spell').onchange = () => text.spellcheck = $('spell').checked;
+$('expand').onclick = () => {
+  const on = page.classList.toggle('focus');
+  $('expand').title = on ? 'Salir de concentración' : 'Modo concentración';
+  text.focus();
+};
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && page.classList.contains('focus')) $('expand').click();
+});
+
+const prefix='mochytype:doc:';
+const last='mochytype:last';
+const fresh=()=>({
+  id:crypto.randomUUID?.() ?? crypto.getRandomValues(new Uint32Array(4)).join('-'),
+  created:Date.now(),title:'',body:''
+});
+let active, dirty=false, timer;
+function displayName(doc) {
+  return doc.title.trim() || doc.body.trim().split('\n')[0].slice(0,65) || 'Sin título';
+}
+function status(message,ok=false) {
+  $('saved').textContent=message;
+  $('saved').classList.toggle('ok',ok);
+  $('saved').title=message;
+}
+function readDoc(id) {
+  return JSON.parse(localStorage.getItem(prefix+id));
+}
+function save() {
+  clearTimeout(timer);
+  if (!dirty) return true;
+  try {
+    const prior=readDoc(active.id);
+    // Si otra pestaña cambió el original, conservar las dos versiones.
+    if (prior && prior.updated!==active.updated) active={...fresh()};
+    const doc={...active,updated:Date.now(),title:titleField.value,body:text.value};
+    localStorage.setItem(prefix+doc.id,JSON.stringify(doc));
+    active=doc;
+    localStorage.setItem(last,active.id);
+    dirty=false;
+    status('Guardado',true);
+    return true;
+  } catch {
+    status('Sin guardar · descarga una copia');
+    return false;
+  }
+}
+function openDoc(doc) {
+  active=doc;
+  titleField.value=doc.title;
+  text.value=doc.body;
+  text.setSelectionRange(0,0);
+  text.scrollTop=0;
+  showDate(doc.created);
+  count();
+  status(doc.updated?'Guardado':'',!!doc.updated);
+  try {if(doc.updated) localStorage.setItem(last,doc.id);} catch {status('Guardado no disponible');}
+  $('library').hidePopover();
+  text.focus();
+}
+for (const field of [titleField,text]) {
+  field.addEventListener('input',()=>{
+    if (!dirty) status('Guardando…');
+    dirty=true;
+    clearTimeout(timer);
+    timer=setTimeout(save,300);
+  });
+  field.addEventListener('blur',save);
+}
+window.addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden) save();});
+$('create').onclick=()=>{
+  if (save()) {
+    openDoc(fresh());
+    dirty=true;
+    save();
+    titleField.focus();
+  }
+};
+$('library').addEventListener('beforetoggle',event=>{
+  if (event.newState!=='open') return;
+  save();
+  const list=$('list');
+  list.replaceChildren();
+  try {
+    const docs=Object.keys(localStorage).filter(k=>k.startsWith(prefix))
+      .map(k=>readDoc(k.slice(prefix.length))).sort((a,b)=>b.updated-a.updated);
+    if (!docs.length) list.textContent='Tus textos aparecerán aquí al escribir.';
+    for (const doc of docs) {
+      const button=document.createElement('button');
+      button.textContent=displayName(doc);
+      button.setAttribute('aria-pressed',doc.id===active.id);
+      const detail=document.createElement('small');
+      detail.textContent=new Date(doc.updated).toLocaleString('es-ES');
+      button.append(detail);
+      button.onclick=()=>{if(save()) openDoc(readDoc(doc.id) || doc);};
+      list.append(button);
+    }
+  } catch {list.textContent='No se pudo acceder al almacenamiento local.';}
+});
+$('download').onclick=()=>{
+  const link=document.createElement('a');
+  link.download=(titleField.value.trim() || 'Mochytype')+'.txt';
+  link.href=URL.createObjectURL(new Blob([text.value],{type:'text/plain;charset=utf-8'}));
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+};
+try {openDoc(readDoc(localStorage.getItem(last)) || fresh());}
+catch {openDoc(fresh());status('Revisa el almacenamiento local');}

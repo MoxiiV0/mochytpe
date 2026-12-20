@@ -1,283 +1,219 @@
-document.addEventListener('DOMContentLoaded', () => {
-  // ===== CONFIGURACIÓN DE SONIDOS MEcANICALES =====
-  // Simula teclado mecánico con efectos de "click" y "golpe de martillo"
-  const mechanicalSounds = {
-    // Tipos de switches mecánicos característicos
-    'clicky': { // Azules/browns - sonido de click prominente
-      baseFrequency: 440,
-      type: 'square',
-      volume: 0.15,
-      clickRatio: 0.3
-    },
-    'tactile': { // Marrones - toque medio
-      baseFrequency: 330,
-      type: 'sine',
-      volume: 0.12,
-      clickRatio: 0.2
-    },
-    'linear': { // Rojos - suave, sin click
-      baseFrequency: 294,
-      type: 'sine',
-      volume: 0.1,
-      clickRatio: 0.1
+// Las muestras se decodifican una vez. Nunca se encolan pulsaciones durante la carga.
+const profiles = {
+  machine:'Máquina de escribir', blue:'Mecánico · Clicky',
+  brown:'Mecánico · Táctil', red:'Mecánico · Lineal',
+  soft:'Escritura suave', silent:'Silencioso'
+};
+const prefs = {profile:'machine',volume:55,enabled:true,special:true,rain:false};
+const samples = new Map();
+const loading = new Map();
+let ctx, master, ambience;
+function ready() {
+  if (!ctx) {
+    ctx = new AudioContext({latencyHint:'interactive'});
+    master = ctx.createGain();
+    master.connect(ctx.destination);
+    master.gain.value = prefs.volume / 100;
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+}
+function preload(profile) {
+  if (profile === 'silent') return Promise.resolve();
+  const bank = profile === 'soft' ? 'red' : profile;
+  if (loading.has(bank)) return loading.get(bank);
+  const files = bank === 'machine' ? ['key','return','space-bar','backspace'].map(k=>k+'.mp3')
+    : Array.from({length:7},(_,i)=>bank+i+'.wav');
+  const decoder = new OfflineAudioContext(1,1,44100);
+  const task = Promise.all(files.map(async file => {
+    const res = await fetch('sounds/'+file);
+    if (!res.ok) throw Error(file);
+    const buffer = await decoder.decodeAudioData(await res.arrayBuffer());
+    const data = buffer.getChannelData(0);
+    let peak = 0;
+    for (const x of data) peak = Math.max(peak,Math.abs(x));
+    const start = data.findIndex(x=>Math.abs(x)>peak*.045);
+    return {buffer, offset:Math.max(0,start/buffer.sampleRate-.002),peak};
+  })).then(bankSamples=>samples.set(bank,bankSamples)).catch(err=>{
+    loading.delete(bank);
+    $('mode').textContent='Audio no disponible';
+    console.error(err);
+  });
+  loading.set(bank,task);
+  return task;
+}
+const voices = new Set();
+function stopVoice(v) {
+  voices.delete(v);
+  v.gain.gain.setTargetAtTime(0,ctx.currentTime,.004);
+  v.source.stop(ctx.currentTime+.02);
+}
+function strike(key,profile=prefs.profile,preview=false) {
+  if ((!preview && !prefs.enabled) || !prefs.volume || profile==='silent') return;
+  const special = ['Enter',' ','Backspace','Delete'].indexOf(key);
+  if (special>=0 && !prefs.special) return;
+  const soft = profile==='soft';
+  const bank = samples.get(soft?'red':profile);
+  if (!bank) return;
+  ready();
+  const index = special<0 ? key.codePointAt(0)%(bank.length-3) : bank.length-3+Math.min(special,2);
+  const {buffer,offset,peak} = bank[index];
+  const carriage = special===0 && profile==='machine';
+  for (const v of voices) {
+    if (v.carriage && carriage || voices.size>=3) stopVoice(v);
+  }
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.playbackRate.value = (soft ? .84 : 1)*(special<0 ? .97+Math.random()*.06 : 1);
+  const gain = ctx.createGain();
+  gain.gain.value = (soft ? .18 : .48)/Math.max(.1,peak);
+  if (soft) {
+    const filter = ctx.createBiquadFilter();
+    filter.frequency.value = 1450;
+    source.connect(filter).connect(gain);
+  } else source.connect(gain);
+  gain.connect(master);
+  const voice = {source,gain,carriage};
+  voices.add(voice);
+  source.onended = () => voices.delete(voice);
+  source.start(0,offset);
+}
+for (const field of [text,titleField]) {
+  field.addEventListener('keydown',e=>{
+    if (!e.isTrusted || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+    if (e.key.length===1 || ['Backspace','Delete','Enter'].includes(e.key)) strike(e.key);
+  });
+}
+// Ruido filtrado con una envolvente lenta, independiente de las teclas.
+function rain() {
+  if (ambience) {
+    ambience.gain.gain.setTargetAtTime(0,ctx.currentTime,.09);
+    ambience.source.stop(ctx.currentTime+.5);
+    ambience = null;
+  }
+  if (!prefs.rain || prefs.profile==='silent') return;
+  ready();
+  const buffer = ctx.createBuffer(2,ctx.sampleRate*6,ctx.sampleRate);
+  for (let channel=0;channel<2;channel++) {
+    const data = buffer.getChannelData(channel);
+    let low=0;
+    for (let i=0;i<data.length;i++) {
+      const noise = Math.random()*2-1;
+      low = low*.977+noise*.023;
+      data[i] = (low*4+noise*.14)*(.9+.1*Math.sin(i/data.length*2*Math.PI));
     }
+  }
+  const source=ctx.createBufferSource(), gain=ctx.createGain();
+  source.buffer=buffer;
+  source.loop=true;
+  gain.gain.value=0;
+  gain.gain.setTargetAtTime(.11,ctx.currentTime,.3);
+  source.connect(gain).connect(master);
+  source.start();
+  ambience={source,gain};
+}
+try {
+  Object.assign(prefs,JSON.parse(localStorage.getItem('mochytype:settings')));
+} catch {}
+if (!Object.hasOwn(profiles,prefs.profile)) prefs.profile='machine';
+function remember() {
+  prefs.dark=page.classList.contains('dark');
+  prefs.size=$('size').value;
+  prefs.spell=$('spell').checked;
+  try {localStorage.setItem('mochytype:settings',JSON.stringify(prefs));} catch {}
+}
+if (prefs.dark) $('theme').click();
+if (prefs.size) {
+  $('size').value=prefs.size;
+  $('size').oninput();
+}
+$('spell').checked=prefs.spell!==false;
+$('spell').onchange();
+for (const key of ['theme','expand']) {
+  $(key).addEventListener('click',()=>{
+    $(key).setAttribute('aria-label',$(key).title);
+    remember();
+  });
+  $(key).setAttribute('aria-label',$(key).title);
+}
+$('settings').addEventListener('input',remember);
+function updateAudio() {
+  $('mode').textContent=prefs.enabled ? profiles[prefs.profile] : profiles.silent;
+  $('percent').textContent=prefs.volume+'%';
+  $('volume').value=prefs.volume;
+  for (const key of ['enabled','special','rain']) $(key).checked=prefs[key];
+  for (const option of document.querySelectorAll('[data-profile]')) {
+    option.setAttribute('aria-pressed',option.dataset.profile===prefs.profile);
+  }
+  if (master) master.gain.setTargetAtTime(prefs.volume/100,ctx.currentTime,.01);
+}
+let demo=0;
+function cancelDemo() {
+  demo++;
+  for (const voice of voices) stopVoice(voice);
+}
+function selectProfile(id) {
+  cancelDemo();
+  prefs.profile=id;
+  prefs.enabled=id!=='silent';
+  if (!prefs.enabled) prefs.rain=false;
+  updateAudio();
+  remember();
+  if (Boolean(ambience)!==prefs.rain) rain();
+  return preload(id);
+}
+for (const [id,label] of Object.entries(profiles)) {
+  const row=document.createElement('div');
+  const option=document.createElement('button');
+  option.textContent=label;
+  option.dataset.profile=id;
+  option.onclick=()=>selectProfile(id);
+  row.append(option);
+  if (id!=='silent') {
+    const preview=document.createElement('button');
+    preview.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8Z"/></svg>';
+    preview.title='Probar '+label;
+    preview.setAttribute('aria-label',preview.title);
+    preview.onclick=async()=>{
+      ready();
+      cancelDemo();
+      const token=demo;
+      await preload(id);
+      ['a','s','d',' ','Enter'].forEach((key,i)=>{
+        setTimeout(()=>{if(token===demo) strike(key,id,true);},i*165);
+      });
+    };
+    row.append(preview);
+  }
+  $('profiles').append(row);
+}
+$('volume').oninput=()=>{
+  prefs.volume=Number($('volume').value);
+  updateAudio();
+  remember();
+};
+for (const key of ['enabled','special','rain']) {
+  $(key).onchange=()=>{
+    cancelDemo();
+    prefs[key]=$(key).checked;
+    if (prefs.profile==='silent' && key!=='special') {
+      prefs.profile='machine';
+      preload(prefs.profile);
+    }
+    if (key==='rain') rain();
+    updateAudio();
+    remember();
   };
-
-  // Estado actual de sonido
-  let currentSoundType = 'clicky';
-  let audioContext = null;
-  let isMuted = false;
-  let volume = 70;
-
-  // Inicializar contexto de audio
-  function initAudioContext() {
-    try {
-      audioContext = new (window.AudioContext || window.webkitAudioContext)();
-      // Reautomatizar si necesario
-      if (audioContext.state === 'suspended') {
-        audioContext.resume();
-      }
-    } catch (e) {
-      console.error('Web Audio API no disponible');
-    }
-  }
-
-  function getAudioContext() {
-    if (!audioContext) initAudioContext();
-    return audioContext;
-  }
-
-  // Sonido de tecla mecánica
-  function playMechanicalSound(keyChar) {
-    const ctx = getAudioContext();
-    if (!ctx || isMuted) return;
-    
-    const soundConfig = mechanicalSounds[currentSoundType];
-    if (!soundConfig) return;
-    
-    const { baseFrequency, type, volume, clickRatio } = soundConfig;
-    
-    // Calcular frecuencia basándose en la tecla
-    // Distribuir tonos por el rango de teclas
-    const keyValue = keyChar.charCodeAt(0); // código ASCII
-    // Mapeo simple: agudos para teclas de izquierda, graves para derecha
-    const frequencyOffset = (keyValue - 97) * 2; // 97 = 'a'
-    const frequency = Math.max(100, baseFrequency + frequencyOffset);
-    
-    // Calcular volumen con el slider
-    const adjustedVolume = volume / 100 * volume; // Ajustar volumen
-    
-    // Crear oscilador principal
-    const oscillator = ctx.createOscillator();
-    const mainGain = ctx.createGain();
-    
-    oscillator.type = type;
-    oscillator.frequency.value = frequency;
-    
-    mainGain.gain.value = adjustedVolume;
-    mainGain.gain.setValueAtTime(adjustedVolume, ctx.currentTime);
-    
-    // Desvanecimiento tipo "golpe de martillo" - rápido al inicio, luego suave
-    mainGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
-    
-    // Crear "click" percusivo (simula el contacto de la tecla)
-    const clickOscillator = ctx.createOscillator();
-    const clickGain = ctx.createGain();
-    
-    clickOscillator.type = 'square';
-    clickOscillator.frequency.value = 1200 + Math.random() * 200;
-    
-    clickGain.gain.value = adjustedVolume * clickRatio;
-    clickGain.gain.setValueAtTime(adjustedVolume * clickRatio, ctx.currentTime);
-    clickGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.03);
-    
-    // Conectar todo
-    oscillator.connect(mainGain);
-    clickOscillator.connect(clickGain);
-    
-    clickGain.connect(ctx.destination);
-    mainGain.connect(ctx.destination);
-    
-    // Reproducir
-    oscillator.start(ctx.currentTime);
-    clickOscillator.start(ctx.currentTime);
-    
-    // Parar con fade out
-    oscillator.stop(ctx.currentTime + 0.08);
-    clickOscillator.stop(ctx.currentTime + 0.03);
-  }
-
-  // ===== INTERFAZ Y EVENTOS =====
-
-  // Elementos DOM
-  const docContent = document.getElementById('docContent');
-  const textInput = document.querySelector('.text-input');
-  const settingsBar = document.getElementById('settingsBar');
-  const settingsPanel = document.getElementById('settingsPanel');
-  const darkModeBtn = document.getElementById('darkModeBtn');
-  const settingsBtn = document.getElementById('settingsBtn');
-  const wordDoc = document.querySelector('.word-doc');
-  const soundToggle = document.getElementById('soundToggle');
-  const statusText = document.getElementById('statusText');
-  const bottomControls = document.getElementById('bottomControls');
-  const volumeSlider = document.getElementById('volumeSlider');
-  const volumeValue = document.getElementById('volumeValue');
-  const soundEnabled = document.getElementById('soundEnabled');
-  const docDate = document.getElementById('docDate');
-
-  // Estado del modo oscuro
-  let isDarkMode = false;
-
-  // Alternar modo oscuro
-  function toggleDarkMode() {
-    isDarkMode = !isDarkMode;
-    document.body.classList.toggle('dark-mode', isDarkMode);
-    wordDoc.classList.toggle('dark-mode', isDarkMode);
-    settingsBar.classList.toggle('dark-mode', isDarkMode);
-    settingsPanel.classList.toggle('dark-mode', isDarkMode);
-    soundToggle.classList.toggle('dark-mode', isDarkMode);
-    
-    // Cambiar icono
-    const moonIcon = document.querySelector('.moon-icon');
-    if (isDarkMode) {
-      moonIcon.setAttribute('viewBox', '0 0 24 24');
-      // El sol se dibujaría con SVG, pero usamos CSS para el cambio
-      soundToggle.innerHTML = '☀️';
-    } else {
-      moonIcon.setAttribute('viewBox', '0 0 24 24');
-      soundToggle.innerHTML = '🌙';
-    }
-  }
-
-  // Alternar modo de sonido
-  function toggleSoundMode() {
-    isMuted = !isMuted;
-    soundToggle.setAttribute('aria-label', isMuted ? 'Encender sonidos' : 'Apagar sonidos');
-    statusText.textContent = isMuted ? 'Sonidos silenciosos' : 'Sonidos activados';
-  }
-
-  // Cambiar tipo de sonido
-  function changeSoundType(type) {
-    currentSoundType = type;
-    const btns = document.querySelectorAll('.sound-type-btn');
-    btns.forEach(btn => btn.classList.remove('active'));
-    event.target?.classList.add('active');
-  }
-
-  // Cambiar volumen
-  function changeVolume(value) {
-    volume = value;
-    volumeValue.textContent = `${value}%`;
-  }
-
-  // Mostrar/ocultar panel de configuración
-  function toggleSettingsPanel() {
-    settingsPanel.style.display = settingsPanel.style.display === 'none' ? 'block' : 'none';
-  }
-
-  // Event listeners
-  
-  // Botón modo oscuro
-  darkModeBtn.addEventListener('click', toggleDarkMode);
-  
-  // Botón configurar (mostrar/ocultar panel)
-  settingsBtn.addEventListener('click', toggleSettingsPanel);
-  
-  // Alternar sonido
-  soundToggle.addEventListener('click', toggleSoundMode);
-  
-  // Inicializar audio después de interacción del usuario
-  document.body.addEventListener('click', () => {
-    initAudioContext();
-  }, { once: true });
-
-  // Manejar teclas en el área de contenido
-  docContent.addEventListener('keydown', (event) => {
-    // Evitar que las teclas del sistema afecten el área
-    if (event.key === 'Escape') {
-      docContent.blur();
-      return;
-    }
-    
-    // Capturar carácter tecleado
-    if (event.key.length === 1 && event.key.match(/[a-zA-Z]/)) {
-      const keyChar = event.key;
-      setTimeout(() => {
-        playMechanicalSound(keyChar);
-        
-        // Feedback visual sutil
-        docContent.style.borderColor = '#d4a853';
-        setTimeout(() => {
-          docContent.style.borderColor = '';
-        }, 50);
-      }, 5);
-    }
-    
-    // Sonido Enter
-    if (event.key === 'Enter') {
-      setTimeout(() => {
-        playMechanicalSound('Enter');
-      }, 10);
-    }
-    
-    // Sonido Backspace
-    if (event.key === 'Backspace') {
-      setTimeout(() => {
-        playMechanicalSound('Backspace');
-      }, 10);
-    }
-  });
-
-  // Efecto al hacer clic en el área de contenido
-  docContent.addEventListener('mousedown', () => {
-    docContent.focus();
-  });
-
-  // Enfocar área al cargar
-  setTimeout(() => {
-    docContent.focus();
-  }, 100);
-
-  // Actualizar indicador de estado
-  docContent.addEventListener('input', () => {
-    const text = docContent.textContent || '';
-    statusText.textContent = text.length > 0 
-      ? `Escribiendo... ${text.length} caracteres` 
-      : 'Listo para escribir';
-  });
-
-  // Configurar fecha en el encabezado
-  const today = new Date();
-  const options = { year: 'numeric', month: 'long', day: 'numeric' };
-  docDate.textContent = today.toLocaleDateString('es-ES', options);
-
-  // Configurar botones de tipo de sonido
-  document.querySelectorAll('.sound-type-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const type = e.currentTarget.dataset.type;
-      changeSoundType(type);
-    });
-  });
-
-  // Configurar slider de volumen
-  volumeSlider.addEventListener('input', (e) => {
-    changeVolume(e.target.value);
-  });
-
-  // Configurar toggle de sonido
-  soundEnabled.addEventListener('change', (e) => {
-    isMuted = !e.target.checked;
-    soundToggle.setAttribute('aria-label', isMuted ? 'Encender sonidos' : 'Apagar sonidos');
-    statusText.textContent = isMuted ? 'Sonidos silenciosos' : 'Sonidos activados';
-  });
-
-  // Animación de entrada
-  setTimeout(() => {
-    const textarea = document.querySelector('.text-input');
-    if (textarea) {
-      textarea.style.opacity = '1';
-      textarea.style.transform = 'translateY(0)';
-    }
-  }, 300);
+}
+$('audio').addEventListener('beforetoggle',event=>{
+  if (event.newState==='closed') cancelDemo();
+  else Object.keys(profiles).forEach(preload);
 });
+function unlock() {
+  if (prefs.rain && !ambience) rain();
+  document.removeEventListener('pointerdown',unlock);
+  document.removeEventListener('keydown',unlock);
+}
+document.addEventListener('pointerdown',unlock);
+document.addEventListener('keydown',unlock);
+updateAudio();
+preload(prefs.profile);
