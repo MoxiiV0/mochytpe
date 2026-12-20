@@ -1,75 +1,81 @@
 document.addEventListener('DOMContentLoaded', () => {
-  // Sonidos de teclas mecánicas - usando la API Web Audio Tone Generator
-  // Cada letra tiene un tono ligeramente diferente para simular un teclado mecánico
-  const keySounds = {
-    // Fila superior números
-    '1': { frequency: 330, type: 'sine', volume: 0.15 },
-    '2': { frequency: 349, type: 'sine', volume: 0.15 },
-    '3': { frequency: 392, type: 'sine', volume: 0.15 },
-    '4': { frequency: 440, type: 'sine', volume: 0.15 },
-    '5': { frequency: 494, type: 'sine', volume: 0.15 },
-    '6': { frequency: 523, type: 'sine', volume: 0.15 },
-    '7': { frequency: 587, type: 'sine', volume: 0.15 },
-    '8': { frequency: 659, type: 'sine', volume: 0.15 },
-    '9': { frequency: 698, type: 'sine', volume: 0.15 },
-    '0': { frequency: 784, type: 'sine', volume: 0.15 },
+  // Sonidos de letras mecánicas suaves - tono sinusoidal por cada tecla
+  const letterSounds = {
+    // Vocales y consonantes con tonos diferentes
+    'a': { frequency: 261.63, type: 'sine', volume: 0.08 },   // C4
+    'e': { frequency: 329.63, type: 'sine', volume: 0.08 },   // E4
+    'i': { frequency: 392.00, type: 'sine', volume: 0.08 },   // G4
+    'o': { frequency: 440.00, type: 'sine', volume: 0.08 },   // A4
+    'u': { frequency: 493.88, type: 'sine', volume: 0.08 },   // B4
     
-    // Fila principal letras
-    'q': { frequency: 262, type: 'sine', volume: 0.12 },
-    'w': { frequency: 294, type: 'sine', volume: 0.12 },
-    'e': { frequency: 330, type: 'sine', volume: 0.12 },
-    'r': { frequency: 349, type: 'sine', volume: 0.12 },
-    't': { frequency: 392, type: 'sine', volume: 0.12 },
-    'y': { frequency: 440, type: 'sine', volume: 0.12 },
-    'u': { frequency: 494, type: 'sine', volume: 0.12 },
-    'i': { frequency: 523, type: 'sine', volume: 0.12 },
-    'o': { frequency: 587, type: 'sine', volume: 0.12 },
-    'p': { frequency: 659, type: 'sine', volume: 0.12 },
+    'b': { frequency: 246.94, type: 'sine', volume: 0.08 },   // B3
+    'c': { frequency: 277.18, type: 'sine', volume: 0.08 },   // C4 sostenido
+    'd': { frequency: 293.66, type: 'sine', volume: 0.08 },   // D4
+    'f': { frequency: 349.23, type: 'sine', volume: 0.08 },   // F4
+    'g': { frequency: 392.00, type: 'sine', volume: 0.08 },   // G4
+    'h': { frequency: 415.30, type: 'sine', volume: 0.08 },   // G#4
+    'j': { frequency: 466.16, type: 'sine', volume: 0.08 },   // A#4
+    'k': { frequency: 493.88, type: 'sine', volume: 0.08 },   // B4
+    'l': { frequency: 523.25, type: 'sine', volume: 0.08 },   // C5
     
-    // Fila inferior letras
-    'a': { frequency: 277, type 'sine', volume: 0.12 },
-    's': { frequency: 311, type: 'sine', volume: 0.12 },
-    'd': { frequency: 349, type: 'sine', volume: 0.12 },
-    'f': { frequency: 392, type: 'sine', volume: 0.12 },
-    'g': { frequency: 440, type: 'sine', volume: 0.12 },
-    'h': { frequency: 494, type: 'sine', volume: 0.12 },
-    'j': { frequency: 523, type: 'sine', volume: 0.12 },
-    'k': { frequency: 587, type: 'sine', volume: 0.12 },
-    'l': { frequency: 659, type: 'sine', volume: 0.12 },
+    'm': { frequency: 293.66, type: 'sine', volume: 0.08 },   // D4
+    'n': { frequency: 329.63, type: 'sine', volume: 0.08 },   // E4
+    'p': { frequency: 392.00, type: 'sine', volume: 0.08 },   // G4
+    'q': { frequency: 261.63, type: 'sine', volume: 0.08 },   // C4
+    'r': { frequency: 329.63, type: 'sine', volume: 0.08 },   // E4
+    's': { frequency: 293.66, type: 'sine', volume: 0.08 },   // D4
+    't': { frequency: 349.23, type: 'sine', volume: 0.08 },   // F4
+    'v': { frequency: 329.63, type: 'sine', volume: 0.08 },   // E4
+    'w': { frequency: 369.99, type: 'sine', volume: 0.08 },   // E4 natural
+    'x': { frequency: 415.30, type: 'sine', volume: 0.08 },   // G#4
+    'y': { frequency: 440.00, type: 'sine', volume: 0.08 },   // A4
+    'z': { frequency: 277.18, type: 'sine', volume: 0.08 },   // C#4
     
-    // Fila inferior más
-    ';': { frequency: 698, type: 'sine', volume: 0.12 },
-    "'": { frequency: 784, type: 'sine', volume: 0.12 },
-    
-    // Tecla Enter
-    'Enter': { frequency: 247, type: 'sine', volume: 0.2 },
-    
-    // Tecla Backspace
-    'Backspace': { frequency: 294, type: 'sine', volume: 0.2 },
-    
-    // Tecla Tab
-    'Tab': { frequency: 262, type: 'sine', volume: 0.2 },
-    
-    // Tecla Shift
-    'Shift': { frequency: 220, type: 'sine', volume: 0.15 },
-    
-    // Tecla Ctrl
-    'Ctrl': { frequency: 220, type: 'sine', volume: 0.15 },
-    
-    // Tecla Espacio
-    'Espacio': { frequency: 131, type: 'sine', volume: 0.05 },
-    
-    // Tecla Enter grande
-    'Entr': { frequency: 247, type: 'sine', volume: 0.2 },
+    // Símbolos y caracteres comunes
+    '.': { frequency: 196.00, type: 'sine', volume: 0.05 },   // G3
+    ',': { frequency: 246.94, type: 'sine', volume: 0.05 },   // B3
+    '!': { frequency: 523.25, type: 'square', volume: 0.08 }, // C5
+    '?': { frequency: 392.00, type: 'sine', volume: 0.08 },   // G4
+    ':': { frequency: 261.63, type: 'sine', volume: 0.05 },   // C4
+    ';': { frequency: 329.63, type: 'sine', volume: 0.05 },   // E4
+    '-': { frequency: 293.66, type: 'sine', volume: 0.05 },   // D4
+    '_': { frequency: 246.94, type: 'sine', volume: 0.05 },   // B3
+    '+': { frequency: 523.25, type: 'square', volume: 0.1 },  // C5 fuerte
+    '=': { frequency: 392.00, type: 'sine', volume: 0.08 },   // G4
+    '@': { frequency: 330.00, type: 'sine', volume: 0.08 },   // E4# 
+    '#': { frequency: 440.00, type: 'sine', volume: 0.08 },   // A4
+    '$': { frequency: 329.63, type: 'sine', volume: 0.08 },   // E4
+    '%': { frequency: 392.00, type: 'sine', volume: 0.08 },   // G4
+    '^': { frequency: 440.00, type: 'square', volume: 0.08 }, // A4
+    '&': { frequency: 349.23, type: 'sine', volume: 0.08 },   // F4
+    '*': { frequency: 392.00, type: 'square', volume: 0.08 }, // G4
+    '(': { frequency: 261.63, type: 'sine', volume: 0.05 },   // C4
+    ')': { frequency: 329.63, type: 'sine', volume: 0.05 },   // E4
+    '_': { frequency: 293.66, type: 'sine', volume: 0.05 },   // D4
+    '[': { frequency: 277.18, type: 'sine', volume: 0.05 },   // C#4
+    ']': { frequency: 369.99, type: 'sine', volume: 0.05 },   // E4 natural
+    '{': { frequency: 293.66, type: 'sine', volume: 0.05 },   // D4
+    '}': { frequency: 329.63, type: 'sine', volume: 0.05 },   // E4
+    '|': { frequency: 261.63, type: 'sine', volume: 0.05 },   // C4
+    '\\': { frequency: 369.99, type: 'sine', volume: 0.05 },  // E4 natural
+    '<': { frequency: 246.94, type: 'sine', volume: 0.05 },   // B3
+    '>': { frequency: 329.63, type: 'sine', volume: 0.05 },   // E4
+    '/': { frequency: 277.18, type: 'sine', volume: 0.05 },   // C#4
+    ' ': { frequency: 0, type: 'sine', volume: 0.01 },        // Espacio - silencioso pero registra
+    '\n': { frequency: 0, type: 'sine', volume: 0.01 },       // Enter - silencioso
   };
 
-  // Crear contexto de audio una sola vez
+  // Contexto de audio
   let audioContext = null;
   
   function getAudioContext() {
     if (!audioContext) {
       try {
         audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        // Reautomatizar después de interacción del usuario
+        if (audioContext.state === 'suspended') {
+          audioContext.resume();
+        }
       } catch (e) {
         console.error('Web Audio API no soportada');
         return null;
@@ -78,17 +84,17 @@ document.addEventListener('DOMContentLoaded', () => {
     return audioContext;
   }
 
-  // Generar tono de teclado
-  function playKeySound(keyData) {
+  // Generar tono de letra
+  function playLetterSound(letter) {
     const ctx = getAudioContext();
     if (!ctx) return;
     
-    if (ctx.state === 'suspended') {
-      // Reanudar contexto de audio después de interacción del usuario
-      ctx.resume();
-    }
+    const soundData = letterSounds[letter.toLowerCase()];
+    if (!soundData) return;
     
-    const { frequency, type, volume } = keyData;
+    const { frequency, type, volume } = soundData;
+    
+    if (frequency === 0) return; // Espacio o enter - no hacer sonido
     
     // Crear oscilador
     const oscillator = ctx.createOscillator();
@@ -99,106 +105,140 @@ document.addEventListener('DOMContentLoaded', () => {
     
     gainNode.gain.value = volume;
     gainNode.gain.setValueAtTime(volume, ctx.currentTime);
+    // Desvanecimiento suave en 100ms
+    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
     
-    // Conectar: oscilador -> ganancia -> destino
+    // Conectar
     oscillator.connect(gainNode);
     gainNode.connect(ctx.destination);
     
-    // Reproducir
+    // Iniciar y detener con fade out
     oscillator.start(ctx.currentTime);
-    
-    // Desvanecimiento suave
     oscillator.stop(ctx.currentTime + 0.1);
     
-    // Agregar un pequeño "click" percusivo para sensación mecánica
-    const clickOscillator = ctx.createOscillator();
+    // Pequeño "click" percusivo para sensación mecánica
+    const clickOsc = ctx.createOscillator();
     const clickGain = ctx.createGain();
     
-    clickOscillator.type = 'sine';
-    clickOscillator.frequency.value = 800;
-    clickGain.gain.value = 0.1 * volume;
-    clickGain.gain.setValueAtTime(0.1 * volume, ctx.currentTime);
-    clickGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+    clickOsc.type = 'sine';
+    clickOsc.frequency.value = 1000;
+    clickGain.gain.value = 0.05 * volume;
+    clickGain.gain.setValueAtTime(0.05 * volume, ctx.currentTime);
+    clickGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.02);
     
-    clickOscillator.connect(clickGain);
+    clickOsc.connect(clickGain);
     clickGain.connect(ctx.destination);
     
-    clickOscillator.start(ctx.currentTime);
-    clickOscillator.stop(ctx.currentTime + 0.05);
+    clickOsc.start(ctx.currentTime);
+    clickOsc.stop(ctx.currentTime + 0.02);
   }
 
-  // Mapear tecla del DOM a sonido
-  function getSoundForKey(keyElement) {
-    const key = keyElement.dataset.key;
-    return keySounds[key] || null;
-  }
-
-  // Manejar pulsación de tecla
-  function handleKeyDown(event) {
-    const keyElement = event.target.closest('.key');
-    if (!keyElement) return;
+  // Área de texto
+  const textArea = document.getElementById('textArea');
+  
+  // Manejar escritura en el textarea
+  textArea.addEventListener('keydown', (event) => {
+    const key = event.key;
     
-    // Visual feedback
-    keyElement.classList.add('key-active');
+    // Ignorar teclas del sistema (flechas, Ctrl, etc.) pero capturar letras
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     
-    // Obtener y reproducir sonido
-    const soundData = getSoundForKey(keyElement);
-    if (soundData) {
-      playKeySound(soundData);
+    // Capturar letras escritas
+    if (key.length === 1 && key.match(/[a-z]/i)) {
+      // Pequeño delay para que el carácter se escriba primero
+      setTimeout(() => {
+        playLetterSound(key);
+      }, 10);
     }
     
-    // Pequeño delay para remover clase visual
-    setTimeout(() => {
-      keyElement.classList.remove('key-active');
-    }, 50);
-  }
-
-  // Agregar evento de teclado global
-  document.addEventListener('keydown', (event) => {
-    // Solo reaccionar a teclas imprimibles y teclas del teclado
-    const key = event.key.toLowerCase();
+    // Sonido para Enter
+    if (key === 'Enter') {
+      setTimeout(() => {
+        playLetterSound('enter');
+      }, 10);
+    }
     
-    // Buscar elemento de teclado correspondiente
-    const keyElement = document.querySelector(`.key[data-key="${event.key}"`) || 
-                       document.querySelector(`.key[data-key="${key}"`);
-    
-    if (keyElement) {
-      handleKeyDown(event);
+    // Sonido para Backspace
+    if (key === 'Backspace') {
+      setTimeout(() => {
+        playLetterSound('backspace');
+      }, 10);
     }
   });
 
-  // Agregar eventos a los elementos del teclado en pantalla
-  document.querySelectorAll('.key').forEach(key => {
-    key.addEventListener('mousedown', (e) => {
-      e.preventDefault();
-      handleKeyDown(e);
-    });
-    
-    key.addEventListener('keydown', (e) => {
-      if (e.key === ' ' || e.key === 'Enter') {
-        e.preventDefault();
-      }
-    });
+  // Sonidos para clicks en el textarea (simular escritura)
+  textArea.addEventListener('mousedown', (event) => {
+    // No reproducir sonido en cada click del mouse, solo en teclas
   });
 
-  // Botón para reiniciar/reanudar sonidos
-  const soundsIndicator = document.createElement('div');
-  soundsIndicator.className = 'sounds-indicator';
-  soundsIndicator.innerHTML = '🔊 Sonidos activados';
-  document.body.appendChild(soundsIndicator);
+  // Botón de silencio/toggle
+  const toggleSound = () => {
+    const ctx = getAudioContext();
+    if (ctx && ctx.state === 'running') {
+      ctx.suspend().then(() => {
+        console.log('Sonidos suspendidos');
+      });
+    } else if (ctx && ctx.state === 'suspended') {
+      ctx.resume().then(() => {
+        console.log('Sonidos reanudados');
+      });
+    }
+  };
 
-  // Reducir motion support
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (prefersReducedMotion.matches) {
-    document.documentElement.style.setProperty('--shadow-color', 'rgba(0, 0, 0, 0.02)');
-  }
+  // Agregar botón de toggle
+  const toggleBtn = document.createElement('button');
+  toggleBtn.style.position = 'fixed';
+  toggleBtn.style.top = '20px';
+  toggleBtn.style.right = '20px';
+  toggleBtn.style.padding = '8px 16px';
+  toggleBtn.style.background = 'var(--accent-color)';
+  toggleBtn.style.color = 'white';
+  toggleBtn.style.border = 'none';
+  toggleBtn.style.borderRadius = '6px';
+  toggleBtn.style.fontSize = '0.85rem';
+  toggleBtn.style.cursor = 'pointer';
+  toggleBtn.style.zIndex = '1000';
+  toggleBtn.innerHTML = '🔇 Silenciar';
+  toggleBtn.addEventListener('click', toggleSound);
+  document.body.appendChild(toggleBtn);
 
-  // Animación sutil cuando carga la página
+  // Efecto visual sutil cuando el textarea foca
+  textArea.addEventListener('focus', () => {
+    textArea.style.borderColor = '#d4a853';
+    textArea.style.boxShadow = '0 0 0 4px rgba(212, 168, 83, 0.1)';
+  });
+
+  textArea.addEventListener('blur', () => {
+    textArea.style.borderColor = '#e8e8e8';
+    textArea.style.boxShadow = 'none';
+  });
+
+  // Mostrar última letra sonada (para retroalimentación visual sutil)
+  const soundIndicator = document.createElement('div');
+  soundIndicator.className = 'letter-sound';
+  soundIndicator.innerHTML = 'Sonido: <span>A</span>';
+  document.body.appendChild(soundIndicator);
+
+  // Actualizar indicador de última letra
+  let lastLetter = '';
+  textArea.addEventListener('keydown', (event) => {
+    if (event.key.length === 1 && event.key.match(/[a-z]/i)) {
+      lastLetter = event.key.toLowerCase();
+      soundIndicator.innerHTML = `Sonido: <span>${lastLetter.toUpperCase()}</span>`;
+      
+      // Restaurar después de 200ms
+      setTimeout(() => {
+        soundIndicator.innerHTML = 'Sonido: <span>A</span>';
+      }, 200);
+    }
+  });
+
+  // Animación de entrada
   setTimeout(() => {
-    const keyboard = document.querySelector('.keyboard-container');
-    if (keyboard) {
-      keyboard.style.opacity = '1';
-      keyboard.style.transform = 'translateY(0)';
+    const textarea = document.querySelector('textarea');
+    if (textarea) {
+      textarea.style.opacity = '1';
+      textarea.style.transform = 'translateY(0)';
     }
   }, 300);
 });
