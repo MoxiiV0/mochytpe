@@ -43,14 +43,68 @@ $('size').oninput = () => {
   fitSheet();
 };
 $('spell').onchange = () => text.spellcheck = $('spell').checked;
-$('expand').onclick = () => {
-  const on = page.classList.toggle('focus');
-  $('expand').title = on ? 'Salir de concentración' : 'Modo concentración';
+const expandBtn = $('expand');
+let nativeFullscreen = false;
+
+function updateExpandButton() {
+  const on = page.classList.contains('focus');
+  expandBtn.title = on ? 'Salir de pantalla completa' : 'Pantalla completa';
+  expandBtn.setAttribute('aria-label', expandBtn.title);
+}
+
+async function enterFullscreen() {
+  page.classList.add('focus');
+  updateExpandButton();
+  fitSheet();
+  if (document.fullscreenEnabled && page.requestFullscreen) {
+    try {
+      await page.requestFullscreen();
+      // Si se salió mientras se activaba, cerrar también la pantalla completa nativa.
+      if (!page.classList.contains('focus')) {
+        if (document.fullscreenElement) await document.exitFullscreen();
+      } else {
+        nativeFullscreen = true;
+      }
+    } catch {
+      nativeFullscreen = false;
+    }
+  }
   text.focus({preventScroll:true});
+}
+
+async function exitFullscreen() {
+  nativeFullscreen = false;
+  page.classList.remove('focus');
+  updateExpandButton();
+  fitSheet();
+  if (document.fullscreenElement) {
+    try { await document.exitFullscreen(); } catch {}
+  }
+  text.focus({preventScroll:true});
+}
+
+expandBtn.onclick = () => {
+  if (page.classList.contains('focus')) exitFullscreen();
+  else enterFullscreen();
 };
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && page.classList.contains('focus')) $('expand').click();
+
+// Si el usuario sale con Esc o con el gesto del navegador, sincronizar la interfaz.
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && nativeFullscreen) {
+    nativeFullscreen = false;
+    page.classList.remove('focus');
+    updateExpandButton();
+    fitSheet();
+  }
 });
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && page.classList.contains('focus')) {
+    e.preventDefault();
+    exitFullscreen();
+  }
+});
+updateExpandButton();
 
 const prefix='mochytype:doc:';
 const last='mochytype:last';
