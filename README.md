@@ -3,8 +3,9 @@
 Editor de texto en español con papel claro u oscuro y sonidos de escritura.
 HTML, CSS y JavaScript sin dependencias de ejecución ni compilación.
 
-Desde esta carpeta, ejecuta `python -m http.server 8080 --bind 127.0.0.1`
-y abre http://localhost:8080 en un navegador actualizado. El servidor HTTP
+En Windows, haz doble clic en `iniciar.bat` (abre el navegador y el servidor).
+También puedes ejecutar desde esta carpeta `python -m http.server 8080 --bind 127.0.0.1`
+y abrir http://localhost:8080 en un navegador actualizado. El servidor HTTP
 permite cargar los archivos de audio con `fetch`.
 
 - **Nuevo** crea un documento y **Documentos** recupera los anteriores.
